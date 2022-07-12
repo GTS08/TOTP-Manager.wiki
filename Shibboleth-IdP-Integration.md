@@ -327,4 +327,4 @@
     </html>
     ```
 
-7.  Restart Shibboleth
+7.  Restart Shibboleth.

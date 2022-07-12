@@ -1,5 +1,3 @@
-# TOTP Manager Shibboleth IdP Integration
-
 ## Prerequisites
 
 - [Install Shibboleth IdP V4.2.1+](https://shibboleth.net/downloads/identity-provider/latest4/)

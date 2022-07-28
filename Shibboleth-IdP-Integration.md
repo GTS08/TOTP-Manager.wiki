@@ -12,11 +12,20 @@
 1.  Log in to TOTP Manager with the admin credentials.
 2.  Go to Settings and copy the Client ID and the Client Secret.
 
-3.  Add the following in `/opt/shibboleth-idp/conf/global.xml` and replace `<clientId>` and `<clientSecret>`.
+3.  Add the following in `/opt/shibboleth-idp/conf/idp.properties` and replace `<clientId>` and `<clientSecret>` with the values copied from previous step.
+
+    ```sh
+    # TOTP plugin values
+    idp.totp.URL = <TOTP Manager URL>
+    idp.totp.clientID = <Client ID>
+    idp.totp.clientSecret = <Client Secret>
+    ```
+
+4.  Add the following in `/opt/shibboleth-idp/conf/global.xml`
 
     ```xml
     <util:map id="httpHeaders">
-        <entry key="Authorization" value="<clientId> <clientSecret>" />
+        <entry key="Authorization" value="%{idp.totp.clientID} %{idp.totp.clientSecret}" />
     </util:map>
 
     <util:map id="shibboleth.CustomViewContext">
@@ -27,7 +36,7 @@
         class="net.shibboleth.idp.profile.spring.relyingparty.metadata.HttpClientFactoryBean"/>
     ```
 
-4.  Add the following in `/opt/shibboleth-idp/conf/attribute-resolver.xml`
+5.  Add the following in `/opt/shibboleth-idp/conf/attribute-resolver.xml`
 
     ```xml
     <AttributeDefinition xsi:type="Simple" id="tokenSeeds">
@@ -41,7 +50,7 @@
         exportAttributes="body">
         <URLTemplate>
             <![CDATA[
-            http://localhost:3001/api/users/enrollment/$pathEscaper.escape($resolutionContext.principal)
+            %{idp.totp.URL}/api/users/enrollment/$pathEscaper.escape($resolutionContext.principal)
             ]]>
         </URLTemplate>
 
@@ -83,7 +92,7 @@
     </DataConnector>
     ```
 
-5.  Replace the contents in `/opt/shibboleth-idp/conf/authn/mfa-authn-config.xml` with the following
+6.  Replace the contents in `/opt/shibboleth-idp/conf/authn/mfa-authn-config.xml` with the following
 
     ```xml
     <?xml version="1.0" encoding="UTF-8"?>
@@ -180,6 +189,8 @@
 
                     result = JSON.parse(bodyAttributeValue[0].value);
 
+                    custom["viewRef"].get("view").put("URL", "%{idp.totp.URL}");
+
                     custom["viewRef"].get("view").put("enrolled", result.enrolled);
                     custom["viewRef"].get("view").put("token", result.token);
 
@@ -199,7 +210,7 @@
     </beans>
     ```
 
-6.  Replace the contents in `/opt/shibboleth-idp/views/totp.vm` with the following
+7.  Replace the contents in `/opt/shibboleth-idp/views/totp.vm` with the following
 
     ```
     ##
@@ -311,7 +322,7 @@
                         totp
                     };
 
-                    fetch("http://localhost:3001/api/user/log", {
+                    fetch(`${custom.URL}/api/user/log`, {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",
@@ -325,4 +336,4 @@
     </html>
     ```
 
-7.  Restart Shibboleth.
+8.  Restart Shibboleth IdP.
